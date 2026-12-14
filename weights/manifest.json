@@ -1,0 +1,22 @@
+[
+  {
+    "variant": "satssl",
+    "seed": 42,
+    "file": "satssl_seed42.safetensors",
+    "sha256": "bef656bb1279df6c1445104942af9720e0c22cba5166301ee756d4d066bddd73",
+    "bytes": 15580432,
+    "parameters": 3892992,
+    "dimension": 256,
+    "steps": 18492
+  },
+  {
+    "variant": "satssl_gvg",
+    "seed": 42,
+    "file": "satssl_gvg_seed42.safetensors",
+    "sha256": "5d8e157b72d6ca4cff0b0431c4f3b8c906779fbb3f92a1d81fa32a5322eae867",
+    "bytes": 15580432,
+    "parameters": 3892992,
+    "dimension": 256,
+    "steps": 18492
+  }
+]
