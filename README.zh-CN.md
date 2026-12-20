@@ -8,11 +8,15 @@
 
 ## 快速使用
 
+下载后可对照[权重清单](weights/manifest.json)和[校验值](weights/SHA256SUMS)核对两个编码器。合成示例可验证编码器和预训练流程。复算论文的田间精度还需要研究观测、数据划分及相应读出器。
+
 下载包含 `weights/` 的完整仓库，在根目录运行以下命令。建议使用 Python 3.12 和独立环境。
 
 ```bash
 python -m pip install -r requirements.txt
-python encode.py
+python encode.py --variant satssl_gvg --seed 42
+python encode.py --variant satssl --seed 42
+python -m unittest discover -s tests -v
 python make_example.py demo
 python encode.py --input demo/history.npz --output demo/features.npy --variant satssl_gvg --seed 42
 ```
@@ -21,11 +25,11 @@ python encode.py --input demo/history.npz --output demo/features.npy --variant s
 
 ## 研究结果
 
-2025 年湖北 10 个研究区共有 170 块调查田。使用 120 块训练田中的 6 块拟合随机森林读出器，SatSSL+GVG 在七项性状上的平均测试 R² 为 **0.574**，SatSSL 为 0.444，直接特征对齐为 0.501。下图展示不同标签预算下的结果。
+2025 年湖北 10 个研究区共有 170 块调查田。使用 120 块训练田中的 6 块拟合随机森林读出器，SatSSL+GVG 在测试集上的七项性状 Macro R² 为 **0.574**，SatSSL 为 0.444，直接特征对齐为 0.501。每个随机种子的 Macro R² 为各性状 R² 的等权平均值，图表报告三个种子的均值。
 
 ![七项性状的标签效率](figures/label_efficiency.png)
 
-2025 年模型直接迁移到 2026 年，六项共有性状的平均 R² 为 **0.518**。利用新一季实测数据拟合新读出器后，同一冻结编码器还能用于估计株高和叶、茎、穗鲜重。
+2025 年模型直接迁移到 2026 年，六项共同性状的 Macro R² 为 **0.518**。利用新一季实测数据拟合新读出器后，同一冻结编码器还能用于估计株高和叶、茎、穗鲜重。
 
 ![湖北水稻四项性状的多期估计](figures/regional_estimates.png)
 
@@ -33,6 +37,6 @@ python encode.py --input demo/history.npz --output demo/features.npy --variant s
 
 ## 预训练与数据
 
-`python train.py --variant satssl_gvg` 可用合成数据执行一次预训练更新。运行 `python -m unittest discover -s tests -v` 检查模型、输入、损失和导出。训练流程与输入样例见[预训练文档](PRETRAINING.md)。
+`python train.py --variant satssl_gvg` 可用合成数据执行一次预训练更新。运行 `python -m unittest discover -s tests -v` 检查模型、输入、损失和导出。训练流程与输入样例见[预训练文档](PRETRAINING.md)。仅在从原始照片提取视觉特征时需要额外安装 `timm`，并按[上游许可](https://huggingface.co/timm/vit_small_patch16_dinov3.lvd1689m/blob/main/LICENSE.md)单独获取 DINOv3 权重。卫星推理和合成示例无需这些依赖。
 
 公开内容包括卫星编码器权重、预训练与表征提取代码和合成样例。完整研究数据受项目管理要求限制，允许共享的实测数据与实验结果可向论文通讯作者提出合理请求获取。

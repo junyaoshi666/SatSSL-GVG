@@ -21,19 +21,39 @@ The first returned row is the center. Use all 32 rows in this order for the unma
 
 ## 2. Prepare visual guidance
 
-This step is needed only for SatSSL+GVG. Obtain a frozen DINOv3 ViT-S/16 encoder separately under its provider's terms. The study used `timm/vit_small_patch16_dinov3.lvd1689m`. Resize the shorter edge to 256, take a 224 × 224 center crop, convert RGB to [0, 1], and normalize with mean (0.485, 0.456, 0.406) and SD (0.229, 0.224, 0.225).
+SatSSL+GVG uses one precomputed visual vector per area and date. Skip photo feature extraction if you have these vectors. Satellite inference and the synthetic examples use only the base requirements.
+
+**Optional dependencies for raw photographs**
+
+In the same environment as the base requirements, install the image libraries only if you plan to extract visual tokens from your own photographs.
+
+```bash
+python -m pip install timm torchvision Pillow
+```
+
+Obtain [DINOv3 ViT-S/16](https://huggingface.co/timm/vit_small_patch16_dinov3.lvd1689m) separately under the [upstream license](https://huggingface.co/timm/vit_small_patch16_dinov3.lvd1689m/blob/main/LICENSE.md). The satellite checkpoints contain no DINOv3 weights.
+
+**Preparing the visual tokens**
+
+Use the frozen `timm/vit_small_patch16_dinov3.lvd1689m` model in evaluation mode. Resize the shorter edge to 256, take a 224 × 224 center crop, convert RGB to [0, 1], and normalize with mean (0.485, 0.456, 0.406) and SD (0.229, 0.224, 0.225).
 
 ```python
 from satssl.ground import image_features, fit_pca, aggregate
 
-# tokens are frozen forward_features outputs, one row per photograph.
+# backbone is the loaded DINOv3 model and images is the normalized RGB batch.
+import torch
+
+backbone.eval()
+with torch.no_grad():
+    tokens = backbone.forward_features(images)
 features = image_features(tokens, num_prefix_tokens=backbone.num_prefix_tokens)
+# For multiple batches, concatenate their feature matrices along dimension 0 first.
 basis = fit_pca(features)                     # eligible pretraining images only
 ground_bank = aggregate(features, groups, basis)
 ground = ground_bank[rows]
 ```
 
-Concatenate the CLS token and mean patch token, excluding all prefix tokens from the mean. Fit one centered, unwhitened 768-to-256 PCA projection on the eligible collection before batching. `groups` maps each image to its area–date row, starting at zero. Normalize projected vectors, average within each group with equal weights, then normalize again. A group needs at least one image. Image paths, fitted projections and ground vectors remain local.
+Concatenate the CLS token and mean patch token, excluding all prefix tokens from the mean. Concatenate the feature rows from all image batches before fitting a single centered, unwhitened 768-to-256 PCA projection on the eligible training collection (at least 257 images). `groups` maps each image to its area–date row, starting at zero. Normalize projected vectors, average within each group with equal weights, then normalize again. A group needs at least one image. Image paths, fitted projections and ground vectors remain local.
 
 ## 3. Run a training step
 

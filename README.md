@@ -19,6 +19,12 @@ Extract a 256-dimensional representation for a field and target date from irregu
 
 Start with `satssl_gvg` for feature extraction. Both checkpoints come from the same experimental run index (seed 42). Fit a separate readout for each. The paper reports averages over three seeds (42, 43 and 44). The released pair lets you compare the two pretraining strategies and use them with new field measurements.
 
+## Check the release
+
+The [weight manifest](weights/manifest.json) and [checksums](weights/SHA256SUMS) identify both frozen encoders. The CPU commands below check that each encoder loads and produces a finite embedding. The [pretraining examples](#pretraining) run one synthetic update per variant. No field data, photographs or sign-in are needed.
+
+The reported scores average three seeds (42, 43 and 44). This release provides the matched seed-42 pair. Reproducing the field scores also requires the study observations, splits and fitted trait readouts. The synthetic examples check the implementation and do not estimate field accuracy.
+
 ## Run on a CPU
 
 Use a fresh Python environment. If you already downloaded the full repository, open its root directory and skip the first two commands. Python 3.12 is recommended. Install the PyTorch build appropriate for your machine if needed.
@@ -27,7 +33,7 @@ Use a fresh Python environment. If you already downloaded the full repository, o
 git clone https://github.com/junyaoshi666/SatSSL-GVG.git
 cd SatSSL-GVG
 python -m pip install -r requirements.txt
-python encode.py
+python encode.py --variant satssl_gvg --seed 42
 python encode.py --variant satssl --seed 42
 python -m unittest discover -s tests -v
 ```
@@ -72,7 +78,7 @@ Fit a separate regressor such as a random forest for each trait on rows with val
 
 ## What changes with ground-view guidance?
 
-In the three-seed study, the guided encoder reached **0.574 mean R²** across seven rice traits with six labeled training fields. This comparison used the same 2025 field split and random forest readouts for each representation.
+With six labeled training fields, SatSSL+GVG achieved a **Macro R² of 0.574** across seven rice traits. This comparison used the same 2025 field split and random forest readouts for each representation.
 
 | Training fields | SatSSL | Direct feature alignment | SatSSL + GVG |
 |---|---:|---:|---:|
@@ -80,7 +86,7 @@ In the three-seed study, the guided encoder reached **0.574 mean R²** across se
 | 12 of 120 (10%) | 0.531 | 0.592 | **0.638** |
 | 120 of 120 (100%) | 0.732 | 0.756 | **0.767** |
 
-*Mean test R² across seven traits, averaged over three seeds. The label budget counts fields used to fit the readout. Direct feature alignment is a comparison model in the study.*
+*For each seed, Macro R² is the unweighted mean of the seven trait-specific test R² values. The table reports the average across three seeds. The label budget counts fields used to fit the readout. Direct feature alignment is a comparison model in the study.*
 
 ![Test accuracy across label budgets, readouts and guidance strategies](figures/label_efficiency.png)
 
@@ -88,7 +94,7 @@ The upper panels show the response of each trait to the number of labeled fields
 
 ### From fields to regional patterns
 
-The study surveyed 170 rice fields in ten areas of Hubei, China, in 2025 and 52 locations in three areas in 2026. The 2025 model transferred directly to the following season with a mean R² of 0.518 across six shared traits. New readouts fitted on 2026 measurements extended the frozen encoder to plant height and organ fresh weights.
+The study surveyed 170 rice fields in ten areas of Hubei, China, in 2025 and 52 locations in three areas in 2026. The 2025 model transferred directly to the following season with a Macro R² of 0.518 across six shared traits. New readouts fitted on 2026 measurements extended the frozen encoder to plant height and organ fresh weights.
 
 ![Retrospective maps of development, aboveground biomass, leaf area and leaf nitrogen across Hubei on four dates in 2025](figures/regional_estimates.png)
 
@@ -105,6 +111,6 @@ These commands start fresh students and run one synthetic update. See [Pretraini
 
 ## Scope and attribution
 
-This code accompanies *Learning transferable satellite representations for crop trait estimation through self-supervision and training-time ground-view guidance* by Junyao Shi, Liangsheng Shi, Haoran Zhang, Hao Liu, Chenye Su, Yujie Wang and Xukun Ding. When referring to the model, identify the variant, seed and weight checksum. See the [model card](MODEL_CARD.md) for intended use and evaluation conditions.
+This code accompanies *Learning transferable satellite representations for crop trait estimation through self-supervision and training-time ground-view guidance* by Junyao Shi, Liangsheng Shi, Wenqi Du, Haoran Zhang, Hao Liu, Chenye Su, Yujie Wang and Xukun Ding. When referring to the model, identify the variant, seed and weight checksum. See the [model card](MODEL_CARD.md) for intended use and evaluation conditions.
 
-Project data management requirements restrict release of the full study dataset. Requests for eligible field measurements and experimental results should be directed to the corresponding author. No third-party visual backbone weights are distributed here.
+Project data management requirements restrict release of the full study dataset. Requests for eligible field measurements and experimental results should be directed to the corresponding authors. Obtain the [DINOv3 visual backbone](https://huggingface.co/timm/vit_small_patch16_dinov3.lvd1689m) separately under its [provider’s terms](https://huggingface.co/timm/vit_small_patch16_dinov3.lvd1689m/blob/main/LICENSE.md) if you are extracting features from photographs. The released satellite encoders run without it.
